@@ -1,0 +1,21 @@
+# окружение и кэш Python
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# датасеты: скачиваются скриптами
+data/
+
+# результаты обучения YOLO и скачанные веса
+runs/
+*.pt
+!models/detector.pt
+
+# видео тяжёлые
+videos/*
+!videos/.gitkeep
+
+# служебные файлы
+.DS_Store
+.vscode/
+training/test.ipynb
