@@ -16,8 +16,8 @@ from classifier import class_names
 from pipeline import process_frame
 
 # Озвучиваем знак, только когда уверены, что он правильный:
-SPEAK_PROBABILITY = 0.75  # классификатор уверен хотя бы на 75% (рисуем рамку уже от 60%)
-MIN_SIZE = 20             # знак шириной хотя бы 20 пикселей, то есть уже близко
+SPEAK_PROBABILITY = 0.9   # классификатор уверен хотя бы на 90% (рисуем рамку уже от 60%)
+MIN_SIZE = 30             # знак шириной хотя бы 30 пикселей, то есть уже близко
 CONFIRM_FRAMES = 2        # и одинаковый ответ 2 обработанных кадра подряд
 GONE_AFTER = 2            # знак считается пропавшим, если его не видно 2 секунды.
                           # Пока знак виден, второй раз его не называем,
@@ -159,14 +159,22 @@ def run(video_path):
 with gr.Blocks(title="Знаки с видеорегистратора") as demo:
     gr.Markdown("# Распознавание дорожных знаков на видео с регистратора")
     with gr.Row():
-        video_input = gr.Video(label="Видео")
+        video_input = gr.Video(label="Видео", elem_id="source_video")
         frame_output = gr.Image(label="Результат")
     with gr.Row():
         now_output = gr.Textbox(label="Знаки на кадре сейчас", lines=4)
         all_output = gr.Textbox(label="Все знаки за поездку", lines=4)
     say_output = gr.Textbox(visible="hidden")  # скрытое поле: что озвучить
     start_button = gr.Button("Запустить")
-    start_button.click(run, inputs=video_input, outputs=[frame_output, now_output, all_output, say_output])
+    # PLAY_JS выполняется в браузере в тот же момент, когда нажали кнопку:
+    # запускает с начала исходное видео слева. Потом вызывается run для видео справа.
+    # Функция должна вернуть входные данные дальше (video), иначе run их не получит.
+    PLAY_JS = """(video) => {
+        const player = document.querySelector("#source_video video");
+        if (player) { player.currentTime = 0; player.muted = true; player.play(); }
+        return video;
+    }"""
+    start_button.click(run, inputs=video_input, outputs=[frame_output, now_output, all_output, say_output], js=PLAY_JS)
     say_output.change(None, inputs=say_output, js=SPEAK_JS)   # поле поменялось -> браузер говорит
 
 demo.launch()
