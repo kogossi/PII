@@ -23,20 +23,20 @@ GONE_AFTER = 2            # знак считается пропавшим, ес
                           # Пока знак виден, второй раз его не называем,
                           # а после того как пропал и появился снова, назовём ещё раз
 
-# Озвучка: для каждого из 43 знаков заранее записан mp3-файл в папке sounds
-# (русский нейросетевой голос, файл 00.mp3 для знака номер 0 и так далее,
+# Озвучка: для каждого из 43 знаков заранее записан файл в папке sounds
+# (русский нейросетевой голос, тишина по краям обрезана; файл 00.m4a для знака номер 0 и так далее,
 # тексты озвучки лежат в sounds/names_ru.txt, по строке на знак).
 # Звуки вшиваются прямо в страницу, а проигрывает их браузер.
 SOUNDS = {}
 for number, name in enumerate(class_names):
-    with open(f"sounds/{number:02d}.mp3", "rb") as file:
-        SOUNDS[name] = "data:audio/mpeg;base64," + base64.b64encode(file.read()).decode()
+    with open(f"sounds/{number:02d}.m4a", "rb") as file:
+        SOUNDS[name] = "data:audio/mp4;base64," + base64.b64encode(file.read()).decode()
 
 # Эта функция на JavaScript срабатывает, когда меняется скрытое поле "озвучить".
 # Знаки в поле разделены ";", их звуки проигрываются по очереди.
 # Каждая фраза звучит 2-3 секунды. Если знаков много, очередь растёт и голос
 # отстаёт от видео. Поэтому:
-#   - говорим в 1.3 раза быстрее;
+#   - говорим в 1.5 раза быстрее;
 #   - фразы, которые ждут в очереди дольше MAX_WAIT секунд, выбрасываем:
 #     знак уже проехали, называть его поздно.
 MAX_WAIT = 5
@@ -58,7 +58,7 @@ SPEAK_JS = """
         if (!sound) return playNext();
         window.signPlaying = true;
         const audio = new Audio(sound);
-        audio.playbackRate = 1.3;
+        audio.playbackRate = 1.5;
         const done = () => { window.signPlaying = false; playNext(); };
         audio.onended = done;
         audio.onerror = done;
