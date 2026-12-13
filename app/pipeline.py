@@ -16,23 +16,35 @@ MARGIN = 0.1            # насколько расширить рамку пе�
 def process_frame(frame):
     """
     frame: кадр из OpenCV (numpy, BGR).
-    Возвращает тот же кадр с нарисованными рамками и названиями знаков.
+    Возвращает тот же кадр с нарисованными рамками и список найденных знаков:
+    [(название, уверенность, ширина рамки в пикселях), ...]
     """
-    # TODO 1: boxes = find_signs(frame)
+    height, width = frame.shape[:2]                 # размер кадра
+    signs = []                                      # знаки на этом кадре
 
-    # TODO 2: для каждой рамки (x1, y1, x2, y2):
-    #   а) Расширить рамку на MARGIN. Детектор даёт рамку впритык к знаку,
-    #      а в GTSRB (на нём учился классификатор) вокруг знака есть поля.
-    #      Не выйти за края кадра: max(0, ...) и min(ширина или высота кадра, ...).
-    #      Размер кадра: height, width = frame.shape[:2]
-    #   б) Вырезать: crop = frame[y1:y2, x1:x2]
-    #      (в numpy сначала строки, то есть y, потом столбцы, то есть x)
-    #   в) OpenCV хранит цвета как BGR, а классификатор учился на RGB:
-    #      crop = Image.fromarray(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB))
-    #   г) name, probability = classify(crop)
-    #   д) Если probability >= MIN_PROBABILITY, нарисовать:
-    #      cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)              зелёная рамка толщиной 2
-    #      cv2.putText(frame, текст, (x1, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
-    #      cv2.putText не умеет русские буквы, поэтому названия классов английские.
+    for x1, y1, x2, y2 in find_signs(frame):        # все знаки на кадре
+        # а) расширяем рамку на 10% с каждой стороны, не выходя за края
+        dx = int((x2 - x1) * MARGIN)
+        dy = int((y2 - y1) * MARGIN)
+        x1 = max(0, x1 - dx)
+        y1 = max(0, y1 - dy)
+        x2 = min(width, x2 + dx)
+        y2 = min(height, y2 + dy)
 
-    return frame
+        # б) вырезаем знак: сначала строки (y), потом столбцы (x)
+        crop = frame[y1:y2, x1:x2]
+
+        # в) BGR -> RGB и в картинку PIL, как ждёт классификатор
+        crop = Image.fromarray(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB))
+
+        # г) какой это знак
+        name, probability = classify(crop)
+
+        # д) рисуем, только если классификатор уверен
+        if probability >= MIN_PROBABILITY:
+            signs.append((name, probability, x2 - x1))   # запоминаем для списка и озвучки
+            text = f"{name} {probability:.0%}"      # например "Yield 98%"
+            cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 0, 255), 2)
+            cv2.putText(frame, text, (x1, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+
+    return frame, signs

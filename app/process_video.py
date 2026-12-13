@@ -21,7 +21,7 @@ OUTPUT_VIDEO = "../videos/output.mp4"
 
 # TODO 3: цикл по кадрам:
 #         ok, frame = video.read()       ok == False, когда кадры кончились
-#         frame = process_frame(frame)
+#         frame, signs = process_frame(frame)   (signs здесь не нужны)
 #         writer.write(frame)
 #         каждые 100 кадров печатать номер кадра, чтобы видеть, что программа работает
 

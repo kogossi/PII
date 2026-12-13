@@ -11,16 +11,20 @@ IMG_SIZE = 96                         # должен совпадать с IMG_S
 MEAN = [0.485, 0.456, 0.406]
 STD = [0.229, 0.224, 0.225]
 
-# TODO 1: загрузить модель.
-#   checkpoint = torch.load(MODEL_PATH)       внутри словарь {"model": веса, "classes": названия}
-#   создать пустую resnet18, заменить model.fc на nn.Linear(..., len(class_names)),
-#   загрузить веса через load_state_dict, перевести в режим model.eval()
-class_names = None
-model = None
+# читаем файл, внутри словарь {"model": веса, "classes": названия}
+checkpoint = torch.load(MODEL_PATH)
+class_names = checkpoint["classes"]           # список из 43 названий знаков
 
-# TODO 2: преобразование, точно такое же, как test_transform при обучении
-#   (Resize, ToTensor, Normalize)
-transform = None
+model = models.resnet18()                     # пустая resnet18 без весов
+model.fc = nn.Linear(model.fc.in_features, len(class_names))   # последний слой на 43 класса, как при обучении
+model.load_state_dict(checkpoint["model"])    # заливаем наши обученные веса
+model.eval()                                  # режим проверки, а не обучения
+
+transform = transforms.Compose([
+    transforms.Resize((IMG_SIZE, IMG_SIZE)),  # сжать до 96x96
+    transforms.ToTensor(),                    # картинка -> тензор
+    transforms.Normalize(MEAN, STD),          # нормализация, как при обучении
+])
 
 
 def classify(crop):
@@ -28,9 +32,10 @@ def classify(crop):
     crop: картинка PIL в RGB, на которой один знак.
     Возвращает (название знака, вероятность от 0 до 1).
     """
-    # TODO 3:
-    #   x = transform(crop).unsqueeze(0)          добавить размер пачки: (3, H, W) -> (1, 3, H, W)
-    #   внутри torch.no_grad(): прогнать через model, применить torch.softmax(..., dim=1)
-    #   найти номер класса с наибольшей вероятностью (argmax)
-    #   вернуть class_names[номер] и вероятность как обычное число (.item())
-    raise NotImplementedError
+    x = transform(crop).unsqueeze(0)            # картинка -> тензор, делаем пачку из 1 картинки
+    with torch.no_grad():                       # не считаем градиенты, мы не учим
+        scores = model(x)                     # 43 оценки
+        probabilities = torch.softmax(scores, dim=1)   # оценки -> вероятности
+    number = probabilities.argmax(dim=1).item() # номер самого вероятного знака
+    probability = probabilities[0, number].item()   # его вероятность
+    return class_names[number], probability

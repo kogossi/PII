@@ -9,7 +9,7 @@ MODEL_PATH = "../models/detector.pt"
 CONFIDENCE = 0.4   # рамки, в которых детектор уверен меньше чем на 40%, отбрасываем
 
 # TODO 1: загрузить модель: model = YOLO(MODEL_PATH)
-model = None
+model = YOLO(MODEL_PATH)
 
 
 def find_signs(frame):
@@ -23,4 +23,8 @@ def find_signs(frame):
     #   results[0].boxes.xyxy это тензор размера (число рамок, 4)
     #   .tolist() превращает его в обычный список списков
     #   координаты дробные, переведите в int
-    raise NotImplementedError
+    results = model(frame, conf=CONFIDENCE, verbose=False)   # ищем знаки на кадре
+    boxes = []
+    for x1, y1, x2, y2 in results[0].boxes.xyxy.tolist():
+        boxes.append((int(x1), int(y1), int(x2), int(y2)))   # дробные координаты -> целые
+    return boxes
