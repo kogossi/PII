@@ -19,15 +19,19 @@ def run(video_path):
     Это генератор: вместо return он делает yield для каждого кадра,
     и Gradio сразу показывает этот кадр на странице.
     """
-    # TODO:
-    #   video = cv2.VideoCapture(video_path)
-    #   цикл: ok, frame = video.read(); если not ok, выйти из цикла
-    #   пропускать кадры, номер которых не делится на FRAME_STEP
-    #   result = process_frame(frame)
-    #   Gradio показывает картинки в RGB, а у OpenCV BGR:
-    #   yield cv2.cvtColor(result, cv2.COLOR_BGR2RGB)
-    #   после цикла video.release()
-    raise NotImplementedError
+    video = cv2.VideoCapture(video_path)   # открываем видео
+    frame_number = 0
+    while True:
+        ok, frame = video.read()            # читаем следующий кадр
+        if not ok:                          # кадры закончились
+            break
+        frame_number += 1
+        if frame_number % FRAME_STEP != 0:  # пропускаем лишние кадры
+            continue
+        result = process_frame(frame)       # рамки и подписи знаков
+        # у OpenCV цвета BGR, а Gradio ждёт RGB
+        yield cv2.cvtColor(result, cv2.COLOR_BGR2RGB)
+    video.release()                         # закрываем видео
 
 
 with gr.Blocks(title="Знаки с видеорегистратора") as demo:
